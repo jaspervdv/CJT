@@ -171,5 +171,12 @@ target_sources(${PROJECT_NAME}
 
 target_link_libraries(${PROJECT_NAME} nlohmann_json::nlohmann_json ${Boost_LIBRARIES} ${OPENCASCADE_LIBRARIES})
 
+if(WIN32)
+    target_compile_definitions(${PROJECT_NAME}
+        PRIVATE
+            _WIN32_WINNT=0x0602
+    )
+endif()
+
 # Adjust runtime environment
 # set_property(TARGET ${PROJECT_NAME} PROPERTY VS_DEBUGGER_ENVIRONMENT "PATH=$<$<CONFIG:DEBUG>:${OpenCASCADE_BINARY_DIR}d>$<$<NOT:$<CONFIG:DEBUG>>:${OpenCASCADE_BINARY_DIR}>;%PATH%")

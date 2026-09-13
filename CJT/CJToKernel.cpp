@@ -16,16 +16,16 @@ namespace CJT {
 	// Hash and equality functions for gp_Pnt
 	struct gp_Pnt_Hash {
 		std::size_t operator()(const gp_Pnt& p) const {
-			std::size_t h1 = std::hash<double>()(roundDoubleToPrecision(p.X(), precision));
-			std::size_t h2 = std::hash<double>()(roundDoubleToPrecision(p.Y(), precision));
-			std::size_t h3 = std::hash<double>()(roundDoubleToPrecision(p.Z(), precision));
+			std::size_t h1 = std::hash<double>()(roundDoubleToPrecision(p.X(), CJTPoint::getPrecision()));
+			std::size_t h2 = std::hash<double>()(roundDoubleToPrecision(p.Y(), CJTPoint::getPrecision()));
+			std::size_t h3 = std::hash<double>()(roundDoubleToPrecision(p.Z(), CJTPoint::getPrecision()));
 			return h1 ^ (h2 << 1) ^ (h3 << 2);
 		}
 	};
 
 	struct gp_Pnt_Equal {
 		bool operator()(const gp_Pnt& a, const gp_Pnt& b) const {
-			return a.IsEqual(b, precision);  // Comparing points with a small tolerance
+			return a.IsEqual(b, CJTPoint::getPrecision());  // Comparing points with a small tolerance
 		}
 	};
 
@@ -380,7 +380,7 @@ namespace CJT {
 			normal.SetZ(normal.Z() + (p0.X() - p1.X()) * (p0.Y() + p1.Y()));
 		}
 
-		if (normal.Magnitude() < precision) { return; }
+		if (normal.Magnitude() < CJTPoint::getPrecision()) { return; }
 		normal_ = normal.Normalized();
 		return;
 	}

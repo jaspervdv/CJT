@@ -17,8 +17,6 @@ namespace CJT {
 	// Forward Declaration
 	class CJTPoint;
 
-	inline double precision = 1e-6;
-
 	/// @brief enum class representing the possible building types
 	enum class Building_Type
 	{
@@ -181,12 +179,16 @@ namespace CJT {
 	class CJTVector
 	{
 	private:
+		inline static double precision_ = 1e-6;
 		double x_;
 		double y_;
 		double z_;
 	public:
+
 		explicit CJTVector(double x, double y, double z) { x_ = x; y_ = y; z_ = z; }
 		explicit CJTVector(const CJTPoint& other);
+
+		static void setPrecision(double precision) { precision_ = precision; }
 
 		double getX() const { return x_; }
 		double getY() const { return y_; }
@@ -200,28 +202,35 @@ namespace CJT {
 	class CJTPoint
 	{
 	private:
-		double x_;
-		double y_;
-		double z_;
+		inline static double precision_ = 1e-6;
+		int64_t x_;
+		int64_t y_;
+		int64_t z_;
 
 	public:
 		/// @brief constructs a point based on doubles representing the x, y and z coordinates
-		CJTPoint(double x, double y, double z) { x_ = x; y_ = y; z_ = z; }
+		CJTPoint(double x, double y, double z);
+
+		static void setPrecision(double precision) { precision_ = precision; }
+		static double getPrecision() { return precision_; }
 		
 		/// @brief returns an array representing the x,y and z coordinates
 		std::array<double, 3> getCoordinates() const;
 		/// @brief returns the x coordinate
 		double getX() const;
+		int64_t getIntX() const { return x_; };
 		/// @brief returns the y coordinate
 		double getY() const;
+		int64_t getIntY() const { return y_; };
 		/// @brief returns the z coordinate
 		double getZ() const;
+		int64_t getIntZ() const { return z_; };
 
 		/// @brief couts the x, y, z coordinates
 		void print() const;
 
 		/// @brief evaluates the x, y, z coordinates to see if points are not equal
-		bool isEqual(const CJTPoint& other, const double& precision) const;
+		bool isEqual(const CJTPoint& other) const;
 
 		bool operator!= (CJTPoint other) const;
 		/// @brief evaluates if the sum of the x, y, z coordinates is smaller 
@@ -238,16 +247,16 @@ namespace CJT {
 
 	struct cjt_Pnt_Hash {
 		std::size_t operator()(const CJTPoint& p) const {
-			std::size_t h1 = std::hash<double>()(static_cast<int64_t>(std::round(p.getX() * 1/precision)));
-			std::size_t h2 = std::hash<double>()(static_cast<int64_t>(std::round(p.getY() * 1/precision)));
-			std::size_t h3 = std::hash<double>()(static_cast<int64_t>(std::round(p.getZ() * 1/precision)));
+			std::size_t h1 = std::hash<int64_t>()(p.getIntX());
+			std::size_t h2 = std::hash<int64_t>()(p.getIntY());
+			std::size_t h3 = std::hash<int64_t>()(p.getIntZ());
 			return h1 ^ (h2 << 1) ^ (h3 << 2);
 		}
 	};
 
 	struct cjt_Pnt_Equal {
 		bool operator()(const CJTPoint& a, const CJTPoint& b) const {
-			return a.isEqual(b, precision);  // Comparing points with a small tolerance
+			return a.isEqual(b);  // Comparing points with a small tolerance
 		}
 	};
 
@@ -754,6 +763,9 @@ namespace CJT {
 	class CityCollection 
 	{
 	private:
+		double precision_ = 1e-6;
+		double invPrecision_ = 1 / precision_;
+
 		using PointMap = std::unordered_map<CJTPoint, int, cjt_Pnt_Hash, cjt_Pnt_Equal>;
 		using idxMap = std::unordered_map<int, CJTPoint>;
 
@@ -788,6 +800,9 @@ namespace CJT {
 		void updateIdx2VertMap();
 
 	public:
+
+		CityCollection(double precision);
+
 		/// @brief read a cityJSON file
 		bool parseJSON(const std::string& filePath, bool silent);
 
@@ -860,10 +875,8 @@ namespace CJT {
 		/// @brief returns object to start printing information about processes
 		void unSilence() { isSilent_ = false; }
 
-		// sets the precision of the instance
-		void setPrecision(double p) { precision = p; }
 		// gets the precision of the intance
-		double getPrecision() { return precision; }
+		double getPrecision() { return precision_; }
 	};
 
 	template<typename T>

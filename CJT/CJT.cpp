@@ -245,9 +245,9 @@ namespace CJT
 		double b = z_ * otherVector.getX() - x_ * otherVector.getZ();
 		double c = x_ * otherVector.getY() - y_ * otherVector.getX();
 
-		if (abs(a) > precision) { return false; }
-		if (abs(b) > precision) { return false; }
-		if (abs(c) > precision) { return false; }
+		if (abs(a) > precision_) { return false; }
+		if (abs(b) > precision_) { return false; }
+		if (abs(c) > precision_) { return false; }
 
 		return true;
 	}
@@ -257,29 +257,40 @@ namespace CJT
 		return sqrt(pow(x_, 2) + pow(y_, 2) + pow(z_, 2));
 	}
 	
+	CJTPoint::CJTPoint(double x, double y, double z)
+	{
+		x_ = static_cast<int64_t>(x / precision_);
+		y_ = static_cast<int64_t>(y / precision_);
+		z_ = static_cast<int64_t>(z / precision_);
+	}
+
 	std::array<double, 3> CJTPoint::getCoordinates() const
 	{
-		return { x_ , y_, z_ };
+		return { 
+			static_cast<double>(x_)* precision_, 
+			static_cast<double>(y_)* precision_,
+			static_cast<double>(z_)* precision_
+		};
 	}
 
 	double CJTPoint::getX() const
 	{
-		return x_;
+		return static_cast<double>(x_) * precision_;
 	}
 
 	double CJTPoint::getY() const
 	{
-		return y_;
+		return static_cast<double>(y_) * precision_;
 	}
 
 	double CJTPoint::getZ() const
 	{
-		return z_;
+		return static_cast<double>(z_) * precision_;
 	}
 
 	void CJTPoint::print() const
 	{
-		std::cout << "{" << x_ << ", " << y_ << ", " << z_ << "}\n";
+		std::cout << "{" << static_cast<double>(x_) << ", " << static_cast<double>(y_) << ", " << static_cast<double>(z_) << "}\n";
 	}
 
 	std::vector<std::string> jsonToStringVector(const json& jsonObject, const std::string& filterString)
@@ -659,18 +670,17 @@ namespace CJT
 		textures_.emplace_back(std::make_shared<TextureObject>(obb));
 	}
 
-	bool CJTPoint::isEqual(const CJTPoint& other, const double& precision) const
+	bool CJTPoint::isEqual(const CJTPoint& other) const
 	{
-		if (abs(x_ - other.getX()) > precision) { return false; }
-		if (abs(y_ - other.getY()) > precision) { return false; }
-		if (abs(z_ - other.getZ()) > precision) { return false; }
-
+		if (x_ != other.getIntX()) { return false; }
+		if (y_ != other.getIntY()) { return false; }
+		if (z_ != other.getIntZ()) { return false; }
 		return true;
 	}
 
 	bool CJTPoint::operator!=(CJTPoint other) const
 	{
-		return isEqual(other, precision);
+		return !isEqual(other);
 	}
 
 	bool CJTPoint::operator<(CJTPoint other) const
@@ -685,9 +695,9 @@ namespace CJT
 	CJTPoint CJTPoint::operator-(CJTPoint other) const
 	{
 		return CJTPoint(
-			x_ - other.getX(),
-			y_ - other.getY(),
-			z_ - other.getZ()
+			x_ - other.getIntX(),
+			y_ - other.getIntY(),
+			z_ - other.getIntZ()
 		);
 	}
 
@@ -863,6 +873,7 @@ namespace CJT
 	{
 		auto minPointVec = minPoint.getCoordinates();
 		auto maxPointVec = maxPoint.getCoordinates();
+
 		for (size_t i = 0; i < 3; i++)
 		{
 			if (minPointVec[i] > maxPointVec[i])
@@ -1423,6 +1434,14 @@ namespace CJT
 		return newAppearanceObject;
 	}
 	
+	CityCollection::CityCollection(double precision)
+	{
+		precision_ = precision;
+		CJTVector::setPrecision(precision);
+		CJTPoint::setPrecision(precision);
+		return;
+	}
+
 	bool CityCollection::parseJSON(const std::string& filePath, bool silent)
 	{
 		// set initial booleans
@@ -1854,9 +1873,9 @@ namespace CJT
 		auto it = vertices2IndxMap_->find(point);
 		if (it != vertices2IndxMap_->end())
 		{
-			if (abs(point.getX() - it->first.getX()) > precision) { it->first.print(); std::cout << "\n"; }
-			if (abs(point.getY() - it->first.getY()) > precision) { it->first.print(); std::cout << "\n"; }
-			if (abs(point.getZ() - it->first.getZ()) > precision) { it->first.print(); std::cout << "\n"; }
+			//if (abs(point.getX() - it->first.getX()) > precision) { it->first.print(); std::cout << "\n"; }
+			//if (abs(point.getY() - it->first.getY()) > precision) { it->first.print(); std::cout << "\n"; }
+			//if (abs(point.getZ() - it->first.getZ()) > precision) { it->first.print(); std::cout << "\n"; }
 
 			return it->second;
 		}
