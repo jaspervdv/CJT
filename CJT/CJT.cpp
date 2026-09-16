@@ -23,8 +23,8 @@ namespace CJT
 		}
 		if (!boundaries->is_number_integer()) { return {}; }
 
-		CJTPoint currentCoord = indx2VerticesMap_->at((int)*boundaries);
-		int currentCorrectIdx = vertices2IndxMap_->at(currentCoord);
+		CJTPoint currentCoord = indx2VerticesMap_.at((int)*boundaries);
+		int currentCorrectIdx = vertices2IndxMap_.at(currentCoord);
 		return json(currentCorrectIdx);
 	}
 
@@ -138,14 +138,14 @@ namespace CJT
 				for (size_t i = 0; i < ringObject->size(); i++)
 				{
 					int currentVertIdx = ringObject->at(i);
-					CJTPoint currentPoint = indx2VerticesMap_->at(currentVertIdx);
+					CJTPoint currentPoint = indx2VerticesMap_.at(currentVertIdx);
 					// get neighbours
 					int nextVertIdx = ringObject->at(0);
 					if (i + 1 < ringObject->size()) { nextVertIdx = ringObject->at(i + 1); }
-					CJTPoint nextPoint = indx2VerticesMap_->at(nextVertIdx);
+					CJTPoint nextPoint = indx2VerticesMap_.at(nextVertIdx);
 					int prevVertIdx = ringObject->at(ringObject->size() - 1);
 					if (i > 0)  { prevVertIdx = ringObject->at(i - 1);  }
-					CJTPoint prevPoint = indx2VerticesMap_->at(prevVertIdx);
+					CJTPoint prevPoint = indx2VerticesMap_.at(prevVertIdx);
 					// construct vector
 					CJTVector nextVec(currentPoint - nextPoint);
 					CJTVector prevVec(prevPoint - currentPoint);
@@ -166,28 +166,28 @@ namespace CJT
 		// using the indx2vert and vert2indx map translate the indx to the compressed one
 		for (auto obb = cityObjects_.begin(); obb != cityObjects_.end(); ++obb)
 		{
-			CityObject currentCityObject = *obb->second;
+			CityObject currentCityObject = obb->second;
 
 			if (!currentCityObject.hasGeo()) { continue; }
 
-			std::vector<std::shared_ptr<GeoObject>> curentGeoObjects = currentCityObject.getGeoObjectsPtr();
+			std::vector<GeoObject*> curentGeoObjects = currentCityObject.getGeoObjectsPtr();
 
 			for (size_t i = 0; i < curentGeoObjects.size(); i++)
 			{
-				std::shared_ptr<GeoObject> currentGeoObject = curentGeoObjects[i];
+				GeoObject* currentGeoObject = curentGeoObjects[i];
 				json boundaries = currentGeoObject->getBoundaries();
 
 				std::string geoType = currentGeoObject->getType();
 				currentGeoObject->setBoundaries(updateVerts(&boundaries));
 			}
-			cityObjects_[obb->first] = std::make_shared<CityObject>(currentCityObject);
+			cityObjects_[obb->first] = currentCityObject;
 		}
 
-		indx2VerticesMap_->clear();
-		indx2VerticesMap_->reserve(vertices2IndxMap_->size());
-		for (const auto& [vert, indx] : *vertices2IndxMap_)
+		indx2VerticesMap_.clear();
+		indx2VerticesMap_.reserve(vertices2IndxMap_.size());
+		for (const auto& [vert, indx] : vertices2IndxMap_)
 		{
-			indx2VerticesMap_->emplace(indx, vert);
+			indx2VerticesMap_.emplace(indx, vert);
 		}
 		return;
 	}
@@ -661,13 +661,13 @@ namespace CJT
 	void AppearanceObject::addMaterial(MaterialObject obb) {
 		int matIdx = (int) materials_.size();
 		obb.setIdx(matIdx);
-		materials_.emplace_back(std::make_shared<MaterialObject>(obb));
+		materials_.emplace_back(obb);
 	}
 
 	void AppearanceObject::addTexture(TextureObject obb) {
 		int textIdx = (int) textures_.size();
 		obb.setIdx(textIdx);
-		textures_.emplace_back(std::make_shared<TextureObject>(obb));
+		textures_.emplace_back(obb);
 	}
 
 	bool CJTPoint::isEqual(const CJTPoint& other) const
@@ -764,7 +764,7 @@ namespace CJT
 	{
 		geographicalExtent_ = geographicalExtent;
 		identifier_ = identifier;
-		pointOfContact_ = std::make_shared<PointOfContactObject>(pointOfContact);
+		pointOfContact_ = pointOfContact;
 		referenceDate_ = referenceDate;
 		referenceSystem_ = referenceSystem;
 		title_ = title;
@@ -797,7 +797,7 @@ namespace CJT
 			else if (k == "title") { title_ = obb.value(); }
 			else if (k == "datasetPointOfContact") { 
 				PointOfContactObject pointofcontact(obb.value());
-				pointOfContact_ = std::make_shared<PointOfContactObject>(pointofcontact);
+				pointOfContact_ = pointofcontact;
 			}
 			else { additionalData_.emplace(k, obb.value()); }
 		}
@@ -834,7 +834,7 @@ namespace CJT
 			}
 		}
 		
-		json pJson = pointOfContact_->getData();
+		json pJson = pointOfContact_.getData();
 		if (pJson.size() != 0)
 		{
 			outputJson.emplace("pointOfContact", pJson);
@@ -1139,7 +1139,7 @@ namespace CJT
 		std::vector<float> loDList = {};
 		for (size_t i = 0; i < geometry_.size(); i++)
 		{
-			float lod = std::stof(geometry_[i]->getLoD());
+			float lod = std::stof(geometry_[i].getLoD());
 
 			if (!std::count(loDList.begin(), loDList.end(), lod))
 			{
@@ -1185,50 +1185,37 @@ namespace CJT
 
 	void CityObject::addGeoObject(const GeoObject& geom)
 	{
-		geometry_.emplace_back(std::make_shared<GeoObject>(geom));
+		geometry_.emplace_back(geom);
 		hasGeo_ = true;
 	}
 
-	std::vector<std::shared_ptr<GeoObject>> CityObject::getGeoObjectsPtr()
+	const std::vector<GeoObject>& CityObject::getGeoObjectList()
 	{
 		return geometry_;
 	}
 
-	std::vector<GeoObject> CityObject::getGeoObjects(const std::string& lod) const
+	std::vector<GeoObject*> CityObject::getGeoObjectsPtr()
 	{
-		std::vector<GeoObject> geoObjectList;
+		std::vector<GeoObject*> geoObjectList;
 		for (size_t i = 0; i < geometry_.size(); i++)
 		{
-			if (geometry_[i]->getLoD() == lod)
-			{
-				geoObjectList.emplace_back(*geometry_[i]);
-			}
-		}
-
-		return geoObjectList;
-	}
-
-	std::vector<std::shared_ptr<GeoObject>> CityObject::getGeoObjectsPtr(const std::string& lod)
-	{
-		std::vector<std::shared_ptr<GeoObject>> geoObjectList;
-		for (size_t i = 0; i < geometry_.size(); i++)
-		{
-			if (geometry_[i]->getLoD() == lod)
-			{
-				geoObjectList.emplace_back(geometry_[i]);
-			}
+			geoObjectList.emplace_back(&geometry_[i]);
+			
 		}
 		return geoObjectList;
 	}
 
-	void CityObject::addParent(std::shared_ptr<CityObject> parentObject)
+	std::vector<GeoObject*> CityObject::getGeoObjectsPtr(const std::string& lod)
 	{
-		std::string parentName = parentObject->getName();
-
-		if(std::find(parentList_.begin(), parentList_.end(), parentName) == parentList_.end()) {
-			parentList_.emplace_back(parentName);
-			parentObject->childList_.emplace_back(getName());
+		std::vector<GeoObject*> geoObjectList;
+		for (size_t i = 0; i < geometry_.size(); i++)
+		{
+			if (geometry_[i].getLoD() == lod)
+			{
+				geoObjectList.emplace_back(&geometry_[i]);
+			}
 		}
+		return geoObjectList;
 	}
 
 	void CityObject::addParent(CityObject* parentObject)
@@ -1246,7 +1233,7 @@ namespace CJT
 		parentList_ = parentNames;
 	}
 
-	void CityObject::removeParent(std::shared_ptr<CityObject> removeableObject)
+	void CityObject::removeParent(CityObject* removeableObject)
 	{
 		std::string parentName = removeableObject->getName();
 		int loc = findIdxVector(parentList_, parentName);
@@ -1259,7 +1246,7 @@ namespace CJT
 
 	}
 
-	void CityObject::addChild(std::shared_ptr<CityObject> childObject)
+	void CityObject::addChild(CityObject* childObject)
 	{
 		std::string childName = childObject->getName();
 
@@ -1274,17 +1261,7 @@ namespace CJT
 		childList_ = childNames;
 	}
 
-	void CityObject::addChild(CityObject* childObject)
-	{
-		std::string childName = childObject->getName();
-
-		if (std::find(childList_.begin(), childList_.end(), childName) == childList_.end()) {
-			childList_.emplace_back(childObject->getName());
-			childObject->parentList_.emplace_back(getName());
-		}
-	}
-
-	void CityObject::removeChild(std::shared_ptr<CityObject> removeableObject)
+	void CityObject::removeChild(CityObject* removeableObject)
 	{
 		std::string childName = removeableObject->getName();
 		int loc = findIdxVector(childList_, childName);
@@ -1298,25 +1275,25 @@ namespace CJT
 
 	void CityCollection::fetchPoints(const json& pointJson)
 	{
-		std::array<double, 3> scaler = objectTransformation_->getScale();
+		std::array<double, 3> scaler = objectTransformation_.getScale();
 
 		for (auto point = pointJson.begin(); point != pointJson.end(); ++point)
 		{
 			auto coord = point.value();
 			CJTPoint currentCJP = CJTPoint((double)coord[0] * scaler[0], (double)coord[1] * scaler[1], (double)coord[2] * scaler[2]);
 
-			indx2VerticesMap_->emplace(static_cast<int>(indx2VerticesMap_->size()), currentCJP);
-			if (vertices2IndxMap_->find(currentCJP) == vertices2IndxMap_->end())
+			indx2VerticesMap_.emplace(static_cast<int>(indx2VerticesMap_.size()), currentCJP);
+			if (vertices2IndxMap_.find(currentCJP) == vertices2IndxMap_.end())
 			{
-				vertices2IndxMap_->emplace(currentCJP, static_cast<int>(vertices2IndxMap_->size()));
+				vertices2IndxMap_.emplace(currentCJP, static_cast<int>(vertices2IndxMap_.size()));
 			}
 		}
 		return;
 	}
 
-	std::map<std::string, std::shared_ptr<CityObject>> CityCollection::fetchCityObjects(const json& cityObjects)
+	std::map<std::string, CityObject> CityCollection::fetchCityObjects(const json& cityObjects)
 	{
-		std::map<std::string, std::shared_ptr <CityObject>> collection;
+		std::map<std::string, CityObject> collection;
 
 		for (auto cityObject = cityObjects.begin(); cityObject != cityObjects.end(); ++cityObject)
 		{
@@ -1342,7 +1319,7 @@ namespace CJT
 
 			if (geoObjects.size() == 0)
 			{
-				collection.emplace(objectName, std::make_shared<CityObject>(CCityObject));
+				collection.emplace(objectName, CCityObject);
 				continue;
 			}
 
@@ -1404,7 +1381,7 @@ namespace CJT
 
 				CCityObject.addGeoObject(geoObjectP);
 			}
-			collection.emplace(objectName, std::make_unique<CityObject>(CCityObject));
+			collection.emplace(objectName, CCityObject);
 		}
 		return collection;
 	}
@@ -1473,13 +1450,13 @@ namespace CJT
 		}
 
 		// get complete list of all the present vertices
-		objectTransformation_ = std::make_shared<ObjectTransformation>(fetchTransformation(completeData["transform"]));
+		objectTransformation_ = fetchTransformation(completeData["transform"]);
 		fetchPoints(completeData["vertices"]);
 		//TODO: fix this
 
 		if (!isSilent_)
 		{
-			std::cout << "Loaded " << indx2VerticesMap_->size() << " vertices of which " << vertices2IndxMap_->size() << " unique vertices" << std::endl;
+			std::cout << "Loaded " << indx2VerticesMap_.size() << " vertices of which " << vertices2IndxMap_.size() << " unique vertices" << std::endl;
 		}
 
 		cityObjects_ = fetchCityObjects(completeData["CityObjects"]);
@@ -1489,7 +1466,7 @@ namespace CJT
 			std::cout << "Loaded " << cityObjects_.size() << " City Objects" << std::endl;
 		}
 
-		appearance_ = std::make_shared<AppearanceObject>(fetchAppearance(completeData["appearance"]));
+		appearance_ = fetchAppearance(completeData["appearance"]);
 
 		if (!isSilent_)
 		{
@@ -1499,7 +1476,7 @@ namespace CJT
 
 		if (!isSilent_)
 		{
-			if (vertices2IndxMap_->size() != 0 && cityObjects_.size() != 0)
+			if (vertices2IndxMap_.size() != 0 && cityObjects_.size() != 0)
 			{
 				std::cout << "JSON Loaded succesfully" << std::endl;
 			}
@@ -1508,8 +1485,8 @@ namespace CJT
 			}
 		}
 
-		version_ = std::make_shared<std::string>(completeData["version"]);
-		metaData_ = std::make_shared<metaDataObject>(metaDataObject(completeData["metadata"]));
+		version_ = completeData["version"];
+		metaData_ = std::make_optional<metaDataObject>(metaDataObject(completeData["metadata"]));
 
 		if (!isSilent_)
 		{
@@ -1528,28 +1505,28 @@ namespace CJT
 			std::cout << "Writing data to: " << filePath << std::endl;
 		}
 
-		if (*version_ != "1.1" && *version_ != "1.0") { std::cout << "only cityJSON 1.0 and 1.1 supported" << std::endl; }
+		if (version_ != "1.1" && version_ != "1.0") { std::cout << "only cityJSON 1.0 and 1.1 supported" << std::endl; }
 
 		json newFile;
 		// metdata collection
 		std::pair fileType = { "type", "CityJSON" };
-		std::pair version = { "version", *version_ };
+		std::pair version = { "version", version_ };
 
 		bool stringLoD = true;
 
-		if (*version_ == "1.0") { stringLoD = false; }
+		if (version_ == "1.0") { stringLoD = false; }
 
 		newFile.emplace(fileType);
 		newFile.emplace(version);
 
-		if (metaData_->checkInfo())
+		if (metaData_.has_value() && metaData_->checkInfo())
 		{
 			newFile.emplace("metadata", metaData_->getData());
 		}
 
 		// transformation data collection
-		std::array<double,3> scalingdata = objectTransformation_->getScale();
-		std::array<double, 3> translatordata = objectTransformation_->getTranslation();
+		std::array<double,3> scalingdata = objectTransformation_.getScale();
+		std::array<double, 3> translatordata = objectTransformation_.getTranslation();
 		std::pair scaler { "scale", std::vector<double>(
 			{
 				scalingdata[0],
@@ -1571,9 +1548,9 @@ namespace CJT
 		newFile.emplace(transformer);
 
 		// offload vertices
-		std::vector<std::array<int, 3>> vertList(indx2VerticesMap_->size());
+		std::vector<std::array<int, 3>> vertList(indx2VerticesMap_.size());
 
-		for (const auto& [indx, currentVert] : *indx2VerticesMap_)
+		for (const auto& [indx, currentVert] : indx2VerticesMap_)
 		{
 			std::array<double, 3> unscaledCoords = currentVert.getCoordinates();
 			std::array<int, 3> scaledCoords;
@@ -1589,23 +1566,23 @@ namespace CJT
 		// offload cityobjects
 		json cityGeoCollection;
 		std::map<std::string, json> objectCollection;
-		for (std::pair<std::string, std::shared_ptr<CityObject>> cityObjectPair : cityObjects_)
+		for (const std::pair<std::string, CityObject>& cityObjectPair : cityObjects_)
 		{
 			auto currentObject = cityObjectPair.second;
-			std::string objectName = currentObject->getName();
-			std::string objectType = buildingTypeToString(currentObject->getType());
-			std::vector<std::shared_ptr<GeoObject>> geoObjectList = currentObject->getGeoObjectsPtr();
+			std::string objectName = currentObject.getName();
+			std::string objectType = buildingTypeToString(currentObject.getType());
+			std::vector<GeoObject*> geoObjectList = currentObject.getGeoObjectsPtr();
 			std::map<std::string, json> cityObject;
 
 			cityObject.emplace("type", objectType);
 
-			if (currentObject->hasAttributes())
+			if (currentObject.hasAttributes())
 			{
-				cityObject.emplace("attributes", currentObject->getAttributes());
+				cityObject.emplace("attributes", currentObject.getAttributes());
 			}
 
 			// get geometry
-			if (currentObject->hasGeo())
+			if (currentObject.hasGeo())
 			{
 				std::list<json> geoGroup;
 
@@ -1639,8 +1616,8 @@ namespace CJT
 			}
 
 			// get parents/children
-			std::vector<std::string> parentList = currentObject->getParents();
-			std::vector<std::string> childList = currentObject->getChildren();
+			std::vector<std::string> parentList = currentObject.getParents();
+			std::vector<std::string> childList = currentObject.getChildren();
 
 			if (parentList.size())
 			{
@@ -1659,44 +1636,44 @@ namespace CJT
 		// get materials
 		std::vector<json> materialCollection;
 		int c = 0;
-		for (std::shared_ptr<MaterialObject> materialObject : getMaterialsPtr())
+		for (const MaterialObject& materialObject : getMaterialList())
 		{
 			json materialJson;
 
-			if (!materialObject->hasName())
+			if (!materialObject.hasName())
 			{
 				std::cout << "material at idx: " << c << " has no name!" << std::endl;
 				materialJson.emplace("name", "");
 			}
 			else {
-				materialJson.emplace("name", materialObject->getName());
+				materialJson.emplace("name", materialObject.getName());
 			}
-			if (materialObject->hasAmbientIntensity())
+			if (materialObject.hasAmbientIntensity())
 			{
-				materialJson.emplace("ambientIntensity", materialObject->getAmbientIntensity());
+				materialJson.emplace("ambientIntensity", materialObject.getAmbientIntensity());
 			}
-			if (materialObject->hasDiffuseColor())
+			if (materialObject.hasDiffuseColor())
 			{
-				materialJson.emplace("diffuseColor", materialObject->getDiffuseColor());
+				materialJson.emplace("diffuseColor", materialObject.getDiffuseColor());
 			}
-			if (materialObject->hasEmissiveColor())
+			if (materialObject.hasEmissiveColor())
 			{
-				materialJson.emplace("emissiveColor", materialObject->getEmissiveColor());
+				materialJson.emplace("emissiveColor", materialObject.getEmissiveColor());
 			}
-			if (materialObject->hasSpecularColor())
+			if (materialObject.hasSpecularColor())
 			{
-				materialJson.emplace("specularColor", materialObject->getSpecularColor());
+				materialJson.emplace("specularColor", materialObject.getSpecularColor());
 			}
-			if (materialObject->hasShininess())
+			if (materialObject.hasShininess())
 			{
-				materialJson.emplace("shininess", materialObject->getShininess());
+				materialJson.emplace("shininess", materialObject.getShininess());
 			}
-			if (materialObject->hasTransparency())
+			if (materialObject.hasTransparency())
 			{
-				materialJson.emplace("transparency", materialObject->getTransparency());
+				materialJson.emplace("transparency", materialObject.getTransparency());
 			}
 
-			materialJson.emplace("isSmooth", materialObject->getIsSmooth());
+			materialJson.emplace("isSmooth", materialObject.getIsSmooth());
 
 			materialCollection.emplace_back(materialJson);
 			c++;
@@ -1705,34 +1682,34 @@ namespace CJT
 		// get textures
 		std::vector<json> textureCollection;
 		c = 0;
-		for (std::shared_ptr<TextureObject> textureObject : getTexturesPtr())
+		for (const TextureObject& textureObject : getTextureList())
 		{
 			json textureJson;
-			if (!textureObject->hasType())
+			if (!textureObject.hasType())
 			{
 				std::cout << "material at idx: " << c << " has no type!" << std::endl;
 				textureJson.emplace("type", "");
 			}
 			else
 			{
-				textureJson.emplace("type", textureObject->getType());
+				textureJson.emplace("type", textureObject.getType());
 			}
-			if (!textureObject->hasImage())
+			if (!textureObject.hasImage())
 			{
 				std::cout << "material at idx: " << c << " has no image!" << std::endl;
 				textureJson.emplace("image", "");
 			}
 			else
 			{
-				textureJson.emplace("image", textureObject->getImage());
+				textureJson.emplace("image", textureObject.getImage());
 			}
-			if (textureObject->hasWrapmode())
+			if (textureObject.hasWrapmode())
 			{
-				textureJson.emplace("wrapMode", textureObject->getWrapmode());
+				textureJson.emplace("wrapMode", textureObject.getWrapmode());
 			}
-			if (textureObject->hasBorderColor())
+			if (textureObject.hasBorderColor())
 			{
-				textureJson.emplace("borderColor", textureObject->getBorderColor());
+				textureJson.emplace("borderColor", textureObject.getBorderColor());
 			}
 			textureCollection.emplace_back(textureJson);
 		}
@@ -1760,9 +1737,9 @@ namespace CJT
 	std::vector<CityObject> CityCollection::getAllCityObject() const
 	{
 		std::vector<CityObject> outputList;
-		for (std::pair<std::string, std::shared_ptr<CityObject>> data : cityObjects_)
+		for (const std::pair<std::string, CityObject>& data : cityObjects_)
 		{
-			outputList.emplace_back(*data.second);
+			outputList.emplace_back(data.second);
 		}
 		return outputList;
 	}
@@ -1775,12 +1752,12 @@ namespace CJT
 
 	CityObject CityCollection::getCityObject(const std::string& obName) const
 	{
-		return *cityObjects_.at(obName).get();
+		return cityObjects_.at(obName);
 	}
 
-	std::shared_ptr<CityObject> CityCollection::getCityObjectPtr(const std::string& obName)
+	CityObject* CityCollection::getCityObjectPtr(const std::string& obName)
 	{
-		return cityObjects_[obName];
+		return &cityObjects_[obName];
 	}
 
 	std::vector<CityObject> CityCollection::getCityObject(const std::vector<std::string>& obNameList) const
@@ -1795,9 +1772,9 @@ namespace CJT
 		return cityObjectList;
 	}
 
-	std::vector<std::shared_ptr<CityObject>> CityCollection::getCityObjectPtr(const std::vector<std::string>& obNameList)
+	std::vector<CityObject*> CityCollection::getCityObjectPtr(const std::vector<std::string>& obNameList)
 	{
-		std::vector<std::shared_ptr<CityObject>> cityObjectList;
+		std::vector<CityObject*> cityObjectList;
 		for (size_t i = 0; i < obNameList.size(); i++)
 		{
 			if (!containsCityObject(obNameList[i])) { continue; }
@@ -1813,20 +1790,20 @@ namespace CJT
 		std::vector<CityObject> cityObjectList;
 		for (auto obb = cityObjects_.begin(); obb != cityObjects_.end(); ++obb)
 		{
-			if (obb->second->getType() == typeName)
+			if (obb->second.getType() == typeName)
 			{
-				cityObjectList.emplace_back(*obb->second);
+				cityObjectList.emplace_back(obb->second);
 			}
 		}
 		return cityObjectList;
 	}
 
-	std::vector<std::shared_ptr<CityObject>> CityCollection::getCityObjectTypedPtr(const Building_Type& typeName)
+	std::vector<CityObject*> CityCollection::getCityObjectTypedPtr(const Building_Type& typeName)
 	{
-		std::vector<std::shared_ptr<CityObject>> cityObjectList;
-		for (auto cityObject: cityObjects_)
+		std::vector<CityObject*> cityObjectList;
+		for (auto& cityObject: cityObjects_)
 		{
-			cityObjectList.emplace_back(cityObject.second);
+			cityObjectList.emplace_back(&cityObject.second);
 		}
 		return cityObjectList;
 	}
@@ -1834,7 +1811,16 @@ namespace CJT
 	void CityCollection::addCityObject(const CityObject& cityObject)
 	{
 		CityObject tempObject = cityObject;
-		cityObjects_.emplace(tempObject.getName(), std::make_shared<CityObject>(tempObject));
+		cityObjects_.emplace(tempObject.getName(), tempObject);
+	}
+
+	const std::vector<MaterialObject>& CityCollection::getMaterialList() const
+	{
+		if (!appearance_.has_value())
+		{
+			return {};
+		}
+		return appearance_->getMaterialList();
 	}
 
 	MaterialObject CityCollection::getMaterial(int idx) const
@@ -1847,6 +1833,36 @@ namespace CJT
 		std::cout << "no material present with idx: " << idx << std::endl;
 		return MaterialObject();
 	}
+
+
+	MaterialObject* CityCollection::getMaterialPtr(int idx) 
+	{
+		if (!appearance_.has_value())
+		{
+			return nullptr;
+		}
+
+		return appearance_->getMaterialPtr(idx);
+	}
+
+	const std::vector<TextureObject>& CityCollection::getTextureList() const
+	{
+		if (!appearance_.has_value())
+		{
+			return {};
+		}
+		return appearance_->getTexureList(); 
+	}
+
+	TextureObject* CityCollection::getTexturePtr(int idx)
+	{
+		if (!appearance_.has_value())
+		{
+			return nullptr;
+		}
+		return appearance_->getTexurePtr(idx); 
+	}
+
 	
 	void CityCollection::removeCityObject(const std::string& obName)
 	{
@@ -1860,18 +1876,18 @@ namespace CJT
 	std::vector<CJTPoint> CityCollection::getVerices() const
 	{
 		std::vector<CJTPoint> pointList;
-		pointList.reserve(indx2VerticesMap_->size());
-		for (size_t i = 0; i < indx2VerticesMap_->size(); i++)
+		pointList.reserve(indx2VerticesMap_.size());
+		for (size_t i = 0; i < indx2VerticesMap_.size(); i++)
 		{
-			pointList.emplace_back(indx2VerticesMap_->at(i));
+			pointList.emplace_back(indx2VerticesMap_.at(i));
 		}
 		return pointList;
 	}
 
 	int CityCollection::addVertex(const CJTPoint& point, bool unique)
 	{
-		auto it = vertices2IndxMap_->find(point);
-		if (it != vertices2IndxMap_->end())
+		auto it = vertices2IndxMap_.find(point);
+		if (it != vertices2IndxMap_.end())
 		{
 			//if (abs(point.getX() - it->first.getX()) > precision) { it->first.print(); std::cout << "\n"; }
 			//if (abs(point.getY() - it->first.getY()) > precision) { it->first.print(); std::cout << "\n"; }
@@ -1879,10 +1895,10 @@ namespace CJT
 
 			return it->second;
 		}
-		int location = static_cast<int>(vertices2IndxMap_->size());
+		int location = static_cast<int>(vertices2IndxMap_.size());
 		
-		vertices2IndxMap_->emplace(point, location);
-		indx2VerticesMap_->emplace(static_cast<int>(indx2VerticesMap_->size()), point);
+		vertices2IndxMap_.emplace(point, location);
+		indx2VerticesMap_.emplace(static_cast<int>(indx2VerticesMap_.size()), point);
 
 		return location;
 	}
@@ -1906,7 +1922,7 @@ namespace CJT
 			std::cout << "Culling duplicated vertices" << std::endl;
 		}
 
-		if (indx2VerticesMap_->size() == vertices2IndxMap_->size() && !isSilent_)
+		if (indx2VerticesMap_.size() == vertices2IndxMap_.size() && !isSilent_)
 		{
 			std::cout << "no dubs to be corrected" << std::endl;
 			return;
@@ -1928,28 +1944,28 @@ namespace CJT
 			std::cout << "Culling unreferenced vertices" << std::endl;
 		}
 		// a list that counts the occurances of coords
-		PointMap pointOccuranceMap = *vertices2IndxMap_;
+		PointMap pointOccuranceMap = vertices2IndxMap_;
 		for (auto& [key, value] : pointOccuranceMap) {
 			value = 0;
 		}
 
 		for (auto obb = cityObjects_.begin(); obb != cityObjects_.end(); ++obb)
 		{
-			CityObject currentCityObject = *obb->second;
+			CityObject currentCityObject = obb->second;
 
 			if (!currentCityObject.hasGeo()) { continue; }
 
-			std::vector<std::shared_ptr<GeoObject>> curentGeoObjects = currentCityObject.getGeoObjectsPtr();
+			std::vector<GeoObject*> curentGeoObjects = currentCityObject.getGeoObjectsPtr();
 
 			for (size_t i = 0; i < curentGeoObjects.size(); i++)
 			{
-				std::shared_ptr<GeoObject> currentGeoObject = curentGeoObjects[i];
+				GeoObject* currentGeoObject = curentGeoObjects[i];
 				json boundaries = currentGeoObject->getBoundaries();
 				std::vector<int> indxList = getFlatVerts(boundaries);
 
 				for (int indx : indxList)
 				{
-					CJTPoint currentPoint = indx2VerticesMap_->at(indx);
+					CJTPoint currentPoint = indx2VerticesMap_.at(indx);
 					pointOccuranceMap[currentPoint] = 1;
 				}
 			}
@@ -1974,12 +1990,12 @@ namespace CJT
 			return;
 		}
 
-		vertices2IndxMap_->clear();
+		vertices2IndxMap_.clear();
 		int counter = 0;
 		for (const auto& [key, value] : pointOccuranceMap)
 		{
 			if (value == 0) { continue; }
-			vertices2IndxMap_->emplace(key, counter);
+			vertices2IndxMap_.emplace(key, counter);
 			counter++;
 		}
 
@@ -1996,15 +2012,15 @@ namespace CJT
 	{
 		for (auto obb = cityObjects_.begin(); obb != cityObjects_.end(); ++obb)
 		{
-			CityObject currentCityObject = *obb->second;
+			CityObject currentCityObject = obb->second;
 
 			if (!currentCityObject.hasGeo()) { continue; }
 
-			std::vector<std::shared_ptr<GeoObject>> curentGeoObjects = currentCityObject.getGeoObjectsPtr();
+			std::vector<GeoObject*> curentGeoObjects = currentCityObject.getGeoObjectsPtr();
 
 			for (size_t i = 0; i < curentGeoObjects.size(); i++)
 			{
-				std::shared_ptr<GeoObject> currentGeoObject = curentGeoObjects[i];
+				GeoObject* currentGeoObject = curentGeoObjects[i];
 				json boundaries = currentGeoObject->getBoundaries();
 				std::string geoType = currentGeoObject->getType();
 
@@ -2034,7 +2050,7 @@ namespace CJT
 				}
 
 				currentGeoObject->setBoundaries(boundaries);
-				cityObjects_[obb->first] = std::make_shared<CityObject>(currentCityObject);
+				cityObjects_[obb->first] = currentCityObject;
 			}
 		}
 	}
@@ -2043,15 +2059,15 @@ namespace CJT
 	{
 		for (auto obb = cityObjects_.begin(); obb != cityObjects_.end(); ++obb)
 		{
-			CityObject currentCityObject = *obb->second;
+			CityObject currentCityObject = obb->second;
 
 			if (!currentCityObject.hasGeo()) { continue; }
 
-			std::vector<std::shared_ptr<GeoObject>> curentGeoObjects = currentCityObject.getGeoObjectsPtr();
+			std::vector<GeoObject*> curentGeoObjects = currentCityObject.getGeoObjectsPtr();
 
 			for (size_t i = 0; i < curentGeoObjects.size(); i++)
 			{
-				std::shared_ptr<GeoObject> currentGeoObject = curentGeoObjects[i];
+				GeoObject* currentGeoObject = curentGeoObjects[i];
 				json boundaries = currentGeoObject->getBoundaries();
 				std::string geoType = currentGeoObject->getType();
 
@@ -2080,7 +2096,7 @@ namespace CJT
 				}
 
 				currentGeoObject->setBoundaries(boundaries);
-				cityObjects_[obb->first] = std::make_shared<CityObject>(currentCityObject);
+				cityObjects_[obb->first] = currentCityObject;
 			
 			}
 		}

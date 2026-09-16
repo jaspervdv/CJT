@@ -5,6 +5,7 @@
 #include <string>
 #include <variant>
 #include <vector>
+#include <optional>
 
 #include <nlohmann/json.hpp>
 
@@ -431,9 +432,9 @@ namespace CJT {
 	class AppearanceObject
 	{
 	private:
-		std::vector<std::shared_ptr<MaterialObject>> materials_ = {};
-		std::vector<std::shared_ptr<TextureObject>> textures_ = {};
-		std::map<std::string, std::shared_ptr<TextureObject>> verticesTextures_ = {}; //TODO: implement
+		std::vector<MaterialObject> materials_ = {};
+		std::vector<TextureObject> textures_ = {};
+		std::map<std::string, TextureObject> verticesTextures_ = {}; //TODO: implement
 		std::string defaultThemeTexture_ = "";
 		std::string defaultThemeMaterial_ = "";
 	public:
@@ -442,12 +443,15 @@ namespace CJT {
 		/// @brief adds a texture object to the appearance object
 		void addTexture(TextureObject obb);
 		/// @brief returns all the stored material objects
-		std::vector<std::shared_ptr<MaterialObject>> getMaterialsPtr() { return materials_; }
+		const std::vector<MaterialObject>& getMaterialList() const { return materials_; }
 		/// @brief returns all the stored texture objects
-		std::vector<std::shared_ptr<TextureObject>> getTexuresPtr() { return textures_; }
+		const std::vector<TextureObject>& getTexureList() const { return textures_; }
+		const TextureObject& getTexure(int idx) { return textures_.at(idx); }
+		/// @brief returns a texture object based on its idx
+		TextureObject* getTexurePtr(int idx) { return &textures_.at(idx); }
 		/// @brief returns a material object based on its idx
-		MaterialObject getMaterial(int idx) const { return *materials_[idx]; }
-		std::shared_ptr<MaterialObject> getMaterialPtr(int idx) { return materials_.at(idx); }
+		const MaterialObject& getMaterial(int idx) const { return materials_.at(idx); }
+		MaterialObject* getMaterialPtr(int idx) { return &materials_.at(idx); }
 		/// @brief returns a materail object based on its name
 		MaterialObject getMaterial(const std::string& name) const; //TODO: implement
 		/// @brief returns the total number of stored materials
@@ -517,7 +521,7 @@ namespace CJT {
 	private:
 		std::tuple<CJTPoint, CJTPoint> geographicalExtent_ = { CJTPoint(0,0,0), CJTPoint(0,0,0) };
 		std::string identifier_ = "";
-		std::shared_ptr<PointOfContactObject> pointOfContact_ = std::make_shared<PointOfContactObject>();
+		PointOfContactObject pointOfContact_;
 		std::string referenceDate_ = "";
 		std::string referenceSystem_ = "";
 		std::string title_ = "";
@@ -553,10 +557,10 @@ namespace CJT {
 		/// @brief sets identifier data
 		void setIdentifier(const std::string& id) { identifier_ = id; }
 		/// @brief returns contact information object
-		PointOfContactObject getPointOfContact() const { return *pointOfContact_; }
-		std::shared_ptr<PointOfContactObject> getPointOfContactPtr() { return pointOfContact_; }
+		PointOfContactObject getPointOfContact() const { return pointOfContact_; }
+		PointOfContactObject* getPointOfContactPtr() { return &pointOfContact_; }
 		/// @brief sets contact information object
-		void setPointOfcContact(const PointOfContactObject& pointOfContact) { pointOfContact_ = std::make_shared<PointOfContactObject>(pointOfContact); }
+		void setPointOfcContact(const PointOfContactObject& pointOfContact) { pointOfContact_ = pointOfContact; }
 		/// @brief returns referenceDate information
 		std::string getReferenceDate() const { return referenceDate_; }
 		// @brief sets referenceData informaton
@@ -656,7 +660,7 @@ namespace CJT {
 		std::string name_;
 		Building_Type type_;
 
-		std::vector<std::shared_ptr<GeoObject>> geometry_;
+		std::vector<GeoObject> geometry_ = {};
 
 		bool hasGeo_;
 		bool isParent_;
@@ -664,8 +668,8 @@ namespace CJT {
 		bool hasAttributes_;
 
 		json attributes_;
-		std::vector<std::string> parentList_;
-		std::vector<std::string> childList_;
+		std::vector<std::string> parentList_ = {};
+		std::vector<std::string> childList_ = {};
 
 	public:
 		CityObject();
@@ -728,29 +732,27 @@ namespace CJT {
 		void addGeoObject(const GeoObject& geom);
 		/// @brief returns all geoObjects
 		//std::vector<GeoObject> getGeoObjects() { return geometry_; }
-		std::vector<std::shared_ptr<GeoObject>> getGeoObjectsPtr();
+		const std::vector<GeoObject>& getGeoObjectList();
+		std::vector<GeoObject*> getGeoObjectsPtr();
 		/// @brief returns all geoObjects with the supplied LoD
-		std::vector<GeoObject> getGeoObjects(const std::string& lod) const;
-		std::vector<std::shared_ptr<GeoObject>> getGeoObjectsPtr(const std::string& lod);
+		std::vector<GeoObject*> getGeoObjectsPtr(const std::string& lod);
 
 		/// @brief adds parent child relationship to the CityObject, does also update the parentObject
-		void addParent(std::shared_ptr<CityObject> parentObject);
 		void addParent(CityObject* parentObject);
 		/// @brief set the parent child relationships to the cityobject, does NOT update the parentObjects
 		void setParent(const std::vector<std::string>& parentNames);
 		/// @brief removes the parent chiled relationship from the CityObject, does also update the parentObject
-		void removeParent(std::shared_ptr<CityObject> removeableObject);
+		void removeParent(CityObject* removeableObject);
 		/// @brief returns a list of all the parents
 		const std::vector<std::string>& getParents() { return parentList_; }
 		/// @brief returns a list of all the parents
 		std::vector<std::string>* getParentsPtr() { return &parentList_; }
 		/// @brief adds a child parent relationship to the CityObject, does also update the childObject
-		void addChild(std::shared_ptr<CityObject> childObject);
 		void addChild(CityObject* childObject);
 		/// @brief set the child parent relationships to the cityobject, does NOT update the childObjects
 		void setChild(const std::vector<std::string>& childNames);
 		/// @brief removes the child parent relationship from the CityObject, does also update the childObject
-		void removeChild(std::shared_ptr<CityObject> removeableObject);
+		void removeChild(CityObject* removeableObject);
 		/// @brief returns a list of all the children
 		std::vector<std::string> getChildren() const { return childList_; }
 		/// @brief returns a list of all the children
@@ -769,18 +771,18 @@ namespace CJT {
 		using PointMap = std::unordered_map<CJTPoint, int, cjt_Pnt_Hash, cjt_Pnt_Equal>;
 		using idxMap = std::unordered_map<int, CJTPoint>;
 
-		std::map<std::string, std::shared_ptr<CityObject>> cityObjects_ = {};
+		std::map<std::string, CityObject> cityObjects_ = {};
 		
 		// map of unique points to indx (only used to test for dublication
-		std::shared_ptr<PointMap> vertices2IndxMap_ = std::make_shared<PointMap>();
+		PointMap vertices2IndxMap_;
 
 		// map of unique ind to point (used for processes)
-		std::shared_ptr<idxMap> indx2VerticesMap_ = std::make_shared<idxMap>();
+		idxMap indx2VerticesMap_;
 		
-		std::shared_ptr<std::string> version_ = std::make_shared<std::string>("");
-		std::shared_ptr<metaDataObject> metaData_ = std::make_shared<metaDataObject>(metaDataObject());
-		std::shared_ptr<ObjectTransformation> objectTransformation_= std::make_shared< ObjectTransformation>(ObjectTransformation(1));
-		std::shared_ptr<AppearanceObject> appearance_ = std::make_shared<AppearanceObject>(AppearanceObject());
+		std::string version_ = "";
+		std::optional<metaDataObject> metaData_;
+		ObjectTransformation objectTransformation_;
+		std::optional<AppearanceObject> appearance_;
 
 		bool isSilent_ = true;
 
@@ -788,7 +790,7 @@ namespace CJT {
 
 		ObjectTransformation fetchTransformation(const json& transJson);
 		void fetchPoints(const json& pointJson);
-		std::map<std::string, std::shared_ptr<CityObject>> fetchCityObjects(const json& cityObjects);
+		std::map<std::string, CityObject> fetchCityObjects(const json& cityObjects);
 		AppearanceObject fetchAppearance(const json& AppearanceJson);
 
 		json updateVerts(json* boundaries);
@@ -814,32 +816,35 @@ namespace CJT {
 		/// @brief returns cityObject based on name
 		bool containsCityObject(const std::string& obName) const;
 		CityObject getCityObject(const std::string& obName) const;
-		std::shared_ptr<CityObject> getCityObjectPtr(const std::string& obName);
+		CityObject* getCityObjectPtr(const std::string& obName);
 		/// @brief returns cityObjects based on name
 		std::vector<CityObject> getCityObject(const std::vector<std::string>& obNameList) const;
-		std::vector<std::shared_ptr<CityObject>> getCityObjectPtr(const std::vector<std::string>& obNameList);
+		std::vector<CityObject*> getCityObjectPtr(const std::vector<std::string>& obNameList);
 		/// @brief returns cityObjects based on type
 		std::vector<CityObject> getCityObjectTyped(const Building_Type& typeName) const;
-		std::vector<std::shared_ptr<CityObject>> getCityObjectTypedPtr(const Building_Type& typeName);
+		std::vector<CityObject*> getCityObjectTypedPtr(const Building_Type& typeName);
 		/// @brief adds a cityObject to the collection
 		void addCityObject(const CityObject& cityObject);
 		/// @brief removes a cityObject from the collection
 		void removeCityObject(const std::string& obName);
 		/// @brief returns all materials
-		std::vector<std::shared_ptr<MaterialObject>> getMaterialsPtr() { return appearance_->getMaterialsPtr(); }
+		const std::vector<MaterialObject>& getMaterialList() const;
 		/// @brief returns Materialobject based on idx
 		MaterialObject getMaterial(int idx) const;
+		/// @brief returns Materialobject ptr based on idx
 		MaterialObject* getMaterialPtr(int idx);
 		/// @brief returns a list of materialobjects based on material name
 		//std::vector<MaterialObject> getMaterial(std::string);
 
 		/// @brief returns all the textures
-		std::vector<std::shared_ptr<TextureObject>> getTexturesPtr() { return appearance_->getTexuresPtr(); }
+		const std::vector<TextureObject>& getTextureList() const;
+		/// @brief returns textureobject ptr based on idx
+		TextureObject* getTexturePtr(int idx);
  
 		/// @brief get version
-		std::string getVersion() const { return *version_; }
+		std::string getVersion() const { return version_; }
 		/// @brief set version
-		void setVersion(const std::string& version) { version_ = std::make_shared<std::string>(version); }
+		void setVersion(const std::string& version) { version_ = version; }
 
 		/// @brief returns all the vertices that are in the collection
 		std::vector<CJTPoint> getVerices() const;
@@ -860,15 +865,15 @@ namespace CJT {
 
 		/// @brief returns the full metadata
 		metaDataObject getMetaData() const { return *metaData_; }
-		std::shared_ptr<metaDataObject> getMetaDataPtr() { return metaData_; }
+		std::optional<metaDataObject> getMetaDataPtr() { return metaData_; }
 		/// @brief sets the metadata of the collection
-		void setMetaData(const metaDataObject& metaData) { metaData_ = std::make_shared<metaDataObject>(metaData); }
+		void setMetaData(const metaDataObject& metaData) { metaData_ = std::make_optional<metaDataObject>(metaData); }
 
 		/// @brief returns the transformation of the collection
-		ObjectTransformation getTransformation() const { return *objectTransformation_; }
-		std::shared_ptr<ObjectTransformation> getTransformationPtr() { return objectTransformation_; }
+		ObjectTransformation getTransformation() const { return objectTransformation_; }
+		ObjectTransformation* getTransformationPtr() { return &objectTransformation_; }
 		/// @brief sets the transfomation object of the collection
-		void setTransformation(ObjectTransformation transformation) { objectTransformation_ = std::make_shared<ObjectTransformation>(transformation); }
+		void setTransformation(ObjectTransformation transformation) { objectTransformation_ = transformation; }
 
 		/// @brief returns object to stop printing information about processes
 		void silence() { isSilent_ = true; }

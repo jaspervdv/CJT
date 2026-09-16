@@ -786,10 +786,10 @@ namespace CJT {
 
 		if (!checkIfInit()) { return shapeList; }
 
-		std::vector<std::shared_ptr<GeoObject>> geoObjectList = cityObject.getGeoObjectsPtr();
+		std::vector<GeoObject*> geoObjectList = cityObject.getGeoObjectsPtr();
 		for (size_t i = 0; i < geoObjectList.size(); i++)
 		{
-			std::shared_ptr<GeoObject> currentObject = geoObjectList[i];
+			GeoObject* currentObject = geoObjectList[i];
 			int geoId = currentObject->getId();
 
 			if (geoId == -1)
