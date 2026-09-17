@@ -54,11 +54,11 @@ namespace CJT {
 		/// @brief Constructs an edge object via an start and end point
 		Edge(gp_Pnt sPoint, gp_Pnt ePoint);
 		/// @brief returns the starting point
-		gp_Pnt getStart() { return sPoint_; }
+		const gp_Pnt& getStart() const { return sPoint_; }
 		/// @brief returns the end point
-		gp_Pnt getEnd() { return ePoint_; }
+		const gp_Pnt& getEnd() const { return ePoint_; }
 		/// @brief returns true if the edge has been processed 
-		bool isProcessed() { return processed_; }
+		bool isProcessed() const { return processed_; }
 		/// @brief sets processed to true (do not use!)
 		void setIsProcessed() { processed_ = true; }
 		/// @brief flips the start and end point
@@ -68,20 +68,24 @@ namespace CJT {
 	class EdgeCollection
 	{
 	private:
-		std::vector<std::shared_ptr<Edge>> ring_;
-		std::vector<std::shared_ptr<EdgeCollection>>  innerRingList_;
+		std::vector<Edge> ring_;
+		std::vector<EdgeCollection>  innerRingList_;
 		gp_Vec normal_ = gp_Vec(0, 0, 1);
 		TopoDS_Face originalFace_;
 		bool isInner_ = false;
 	public:
 		// @brief returns the Edge objects from the outer ring of the Edgecollection
-		std::vector<std::shared_ptr<Edge>> getEdges() { return ring_; }
+		const std::vector<Edge>& getEdges() const { return ring_; }
+		// @brief returns the Edge objects ptr from the outer ring of the Edgecollection
+		const std::vector<Edge>* getEdgesPtr() { return &ring_; }
 		/// @brief returns the Edgecollection objects make up the inner rings of the Edgecollection
-		std::vector<std::shared_ptr<EdgeCollection>> getInnerRings() { return innerRingList_; }
+		const std::vector<EdgeCollection>& getInnerRings() const { return innerRingList_; }
+		/// @brief returns the Edgecollection objects ptr make up the inner rings of the Edgecollection
+		const std::vector<EdgeCollection>* getInnerRingsPtr() { return &innerRingList_; }
 		/// @brief sets the Edge objects of the outer ring
-		void setEdges(const std::vector<std::shared_ptr<Edge>>& edgeList) { ring_ = edgeList; }
+		void setEdges(const std::vector<Edge>& edgeList) { ring_ = edgeList; }
 		/// @brief adds an Edge object to the outer ring
-		void addEdge(std::shared_ptr<Edge> edge) { ring_.emplace_back(edge); }
+		void addEdge(const Edge& edge) { ring_.emplace_back(edge); }
 		/// @brief adds the wire
 		void addWire(const TopoDS_Wire& theWire, bool isInner = false);
 		/// @brief returns the start points of every Edge object in the outer ring
@@ -89,11 +93,11 @@ namespace CJT {
 		/// @brief returns the points of every Edge object in the outer ring
 		std::vector<gp_Pnt> getPoints() const;
 		/// @brief adds an Edgecollection representing an inner ring 
-		void addInnerRing(std::shared_ptr<EdgeCollection> innerRing) { innerRingList_.emplace_back(innerRing); }
+		void addInnerRing(const EdgeCollection& innerRing) { innerRingList_.emplace_back(innerRing); }
 		/// @brief returns true if the normal has a positive Z direction
 		bool hasPositiveNormal() const;
 		/// @brief gets the Edge object from all the rings of the collection
-		std::vector<std::shared_ptr<Edge>> getAllEdges();
+		std::vector<Edge> getAllEdges();
 		/// @bief computes the normal of the Edgecollection
 		void computeNormal();
 		/// @brief get the normal
@@ -125,9 +129,9 @@ namespace CJT {
 
 		static const int treeDepth = 25;
 
-		int findTopEdgeCollection(const std::vector<std::shared_ptr<EdgeCollection>>& edgeCollectionList);
+		int findTopEdgeCollection(const std::vector<EdgeCollection>& edgeCollectionList);
 
-		void correctFaceDirection(std::vector<std::shared_ptr<EdgeCollection>> edgeCollectionList, bool isHorizonal);
+		void correctFaceDirection(std::vector<EdgeCollection>& edgeCollectionList, bool isHorizonal);
 
 		bool checkIfInit();
 

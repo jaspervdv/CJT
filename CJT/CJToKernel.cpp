@@ -274,14 +274,14 @@ namespace CJT {
 	{
 		if (isInner)
 		{
-			std::shared_ptr<EdgeCollection> innerCollection = std::make_shared<EdgeCollection>(EdgeCollection());
-			innerCollection->setIsInner();
-			innerCollection->setOriginalFace(originalFace_);
-			innerCollection->addWire(theWire);
+			EdgeCollection innerCollection;
+			innerCollection.setIsInner();
+			innerCollection.setOriginalFace(originalFace_);
+			innerCollection.addWire(theWire);
 
-			if (!innerCollection->getNormal().IsOpposite(normal_, 1e-6))
+			if (!innerCollection.getNormal().IsOpposite(normal_, 1e-6))
 			{
-				innerCollection->flipFace();
+				innerCollection.flipFace();
 			}
 			addInnerRing(innerCollection);
 			return;
@@ -308,9 +308,7 @@ namespace CJT {
 			{
 				std::swap(currentPoint, nextPoint);
 			}
-
-			std::shared_ptr<Edge> collectedEdge = std::make_shared<Edge>(Edge(currentPoint, nextPoint));
-			addEdge(collectedEdge);
+			addEdge(Edge(currentPoint, nextPoint));
 		}
 		computeNormal();
 		return;
@@ -319,20 +317,20 @@ namespace CJT {
 	std::vector<gp_Pnt> EdgeCollection::getStartPoints() const
 	{
 		std::vector<gp_Pnt> startPoints;
-		for (size_t i = 0; i < ring_.size(); i++) { startPoints.emplace_back(ring_[i]->getStart()); }
+		for (size_t i = 0; i < ring_.size(); i++) { startPoints.emplace_back(ring_[i].getStart()); }
 		return startPoints;
 	}
 
 	std::vector<gp_Pnt> EdgeCollection::getPoints() const
 	{
 		std::vector<gp_Pnt> pointList;
-		for (const std::shared_ptr<CJT::Edge>& currentEdge : ring_)
+		for (const CJT::Edge& currentEdge : ring_)
 		{
-			pointList.emplace_back(currentEdge->getStart());
+			pointList.emplace_back(currentEdge.getStart());
 		}
-		for (const std::shared_ptr<EdgeCollection>& innerRing : innerRingList_)
+		for (const EdgeCollection& innerRing : innerRingList_)
 		{
-			for (const gp_Pnt& innerPoints : innerRing->getPoints())
+			for (const gp_Pnt& innerPoints : innerRing.getPoints())
 			{
 				pointList.emplace_back(innerPoints);
 			}
@@ -346,12 +344,12 @@ namespace CJT {
 		return false;
 	}
 
-	std::vector<std::shared_ptr<Edge>> EdgeCollection::getAllEdges() {
-		std::vector<std::shared_ptr<Edge>> selfEdges = ring_;
-		std::vector<std::shared_ptr<EdgeCollection>> selfRings = innerRingList_;
+	std::vector<Edge> EdgeCollection::getAllEdges() {
+		std::vector<Edge> selfEdges = ring_;
+		const std::vector<EdgeCollection>& selfRings = innerRingList_;
 		for (size_t j = 0; j < selfRings.size(); j++)
 		{
-			std::vector<std::shared_ptr<Edge>> selfInnerEdges = selfRings[j]->getEdges();
+			std::vector<Edge> selfInnerEdges = selfRings[j].getEdges();
 			for (size_t k = 0; k < selfInnerEdges.size(); k++)
 			{
 				selfEdges.emplace_back(selfInnerEdges[k]);
@@ -364,9 +362,9 @@ namespace CJT {
 	void EdgeCollection::computeNormal() // creates a unitvector for the face normal
 	{
 		std::vector<gp_Pnt> pointList;
-		for (const std::shared_ptr<Edge>& currentEdge : ring_)
+		for (const Edge& currentEdge : ring_)
 		{
-			pointList.emplace_back(currentEdge->getStart());
+			pointList.emplace_back(currentEdge.getStart());
 		}
 
 		gp_Vec normal(0, 0, 0);
@@ -388,30 +386,30 @@ namespace CJT {
 	void EdgeCollection::orderEdges()
 	{
 		int falsePresent = static_cast<int>(ring_.size());
-		std::shared_ptr<Edge> startEdge = ring_[0];
-		std::shared_ptr<Edge> currentEdge = ring_[0];
-		std::vector<std::shared_ptr<Edge>> cleanedList;
+		Edge& startEdge = ring_[0];
+		Edge& currentEdge = ring_[0];
+		std::vector<Edge> cleanedList;
 		while (falsePresent != 0)
 		{
-			if (currentEdge->isProcessed()) { break; }
-			currentEdge->setIsProcessed();
+			if (currentEdge.isProcessed()) { break; }
+			currentEdge.setIsProcessed();
 			falsePresent--;
 
 			cleanedList.emplace_back(currentEdge);
-			gp_Pnt p2 = currentEdge->getEnd();
+			gp_Pnt p2 = currentEdge.getEnd();
 
 			for (size_t i = 0; i < ring_.size(); i++)
 			{
-				if (ring_[i] == currentEdge) { continue; }
+				if (&ring_[i] == &currentEdge) { continue; }
 
-				if (isEqual(p2, ring_[i]->getStart()))
+				if (isEqual(p2, ring_[i].getStart()))
 				{
 					currentEdge = ring_[i];
 					break;
 				}
-				else if (isEqual(p2, ring_[i]->getEnd()))
+				else if (isEqual(p2, ring_[i].getEnd()))
 				{
-					ring_[i]->reverse();
+					ring_[i].reverse();
 					currentEdge = ring_[i];
 					break;
 				}
@@ -424,11 +422,11 @@ namespace CJT {
 	void EdgeCollection::flipFace()
 	{
 		normal_.Reverse();
-		for (size_t i = 0; i < ring_.size(); i++) { ring_[i]->reverse(); }
+		for (size_t i = 0; i < ring_.size(); i++) { ring_[i].reverse(); }
 		std::reverse(ring_.begin(), ring_.end());
 		for (size_t i = 0; i < innerRingList_.size(); i++)
 		{
-			innerRingList_[i]->flipFace();
+			innerRingList_[i].flipFace();
 		}
 	}
 
@@ -441,7 +439,7 @@ namespace CJT {
 	}
 
 
-	int Kernel::findTopEdgeCollection(const std::vector<std::shared_ptr<EdgeCollection>>& edgeCollectionList)
+	int Kernel::findTopEdgeCollection(const std::vector<EdgeCollection>& edgeCollectionList)
 	{
 		int highestCollectionIdx = 0;
 		double height = -999999999;
@@ -450,7 +448,7 @@ namespace CJT {
 		{
 			double tempCount = 0;
 			double currentHeight = -999999999;
-			std::vector<gp_Pnt> vertCollection = edgeCollectionList[i]->getStartPoints();
+			std::vector<gp_Pnt> vertCollection = edgeCollectionList[i].getStartPoints();
 			for (size_t j = 0; j < vertCollection.size(); j++)
 			{
 				if (currentHeight < vertCollection[j].Z())
@@ -477,20 +475,20 @@ namespace CJT {
 			}
 		}
 
-		std::vector<gp_Pnt> vertCollection = edgeCollectionList[highestCollectionIdx]->getStartPoints();
+		std::vector<gp_Pnt> vertCollection = edgeCollectionList[highestCollectionIdx].getStartPoints();
 		return highestCollectionIdx;
 	}
 
-	void Kernel::correctFaceDirection(std::vector<std::shared_ptr<EdgeCollection>> edgeCollectionList, bool isHorizonal)
+	void Kernel::correctFaceDirection(std::vector<EdgeCollection>& edgeCollectionList, bool isHorizonal)
 	{
 		double buffer = 0.05;
 		// if single surface the surface should always be orentated to the positive Z
 		if (edgeCollectionList.size() == 1 || isHorizonal)
 		{
-			for (const std::shared_ptr<EdgeCollection>& groundCollection : edgeCollectionList)
+			for (EdgeCollection& groundCollection : edgeCollectionList)
 			{
-				if (groundCollection->getNormal().Z() > 0) { continue; }
-				groundCollection->flipFace();
+				if (groundCollection.getNormal().Z() > 0) { continue; }
+				groundCollection.flipFace();
 			}
 			return;
 		}
@@ -505,7 +503,7 @@ namespace CJT {
 		{
 			// make bbox of every surface
 			Bnd_Box bbox;
-			BRepBndLib::Add(edgeCollectionList[i]->getOriginalFace(), bbox);
+			BRepBndLib::Add(edgeCollectionList[i].getOriginalFace(), bbox);
 
 			gp_Pnt lll = bbox.CornerMin();
 			gp_Pnt urr = bbox.CornerMax();
@@ -519,7 +517,7 @@ namespace CJT {
 			double currentZ = urr.Z();
 			if (highestZ < currentZ)
 			{
-				double zNomalCompo = edgeCollectionList[i]->getNormal().Z();
+				double zNomalCompo = edgeCollectionList[i].getNormal().Z();
 				if (abs(zNomalCompo) < 0.05) { continue; }
 
 				highestZ = currentZ;
@@ -528,8 +526,8 @@ namespace CJT {
 		}
 
 		//orientate the highest surface
-		std::shared_ptr<EdgeCollection> topSurface = edgeCollectionList[topSurfaceIndx];
-		if (topSurface->getNormal().Z() < 0) { topSurface->flipFace(); }
+		EdgeCollection& topSurface = edgeCollectionList[topSurfaceIndx];
+		if (topSurface.getNormal().Z() < 0) { topSurface.flipFace(); }
 
 		//correct rest of the normals by growing from this face
 		std::vector evalList(edgeCollectionList.size(), 0);
@@ -542,7 +540,7 @@ namespace CJT {
 			std::vector<int> tempBufferList;
 			for (int edgeCollectionIdx : bufferList)
 			{
-				std::shared_ptr<EdgeCollection> currentEdgeCollection = edgeCollectionList[edgeCollectionIdx];
+				EdgeCollection currentEdgeCollection = edgeCollectionList[edgeCollectionIdx];
 				bg::model::box<BoostPoint3D> currenBBox = boundingBoxCollection[edgeCollectionIdx];
 
 				std::vector<Value> qResult;
@@ -559,26 +557,26 @@ namespace CJT {
 					int otherIdx = neighbourCollectionValue.second;
 					if (evalList[otherIdx] == 1) { continue; }
 
-					std::shared_ptr<EdgeCollection> otherEdgeCollection = edgeCollectionList[otherIdx];
+					EdgeCollection& otherEdgeCollection = edgeCollectionList[otherIdx];
 
 					//find matching edge
 					bool found = false;
-					for (std::shared_ptr<Edge> currentEdge : currentEdgeCollection->getEdges())
+					for (const Edge& currentEdge : currentEdgeCollection.getEdges())
 					{
-						for (std::shared_ptr<Edge> otherEdge : otherEdgeCollection->getEdges())
+						for (const Edge& otherEdge : otherEdgeCollection.getEdges())
 						{
 							// correct orientation
-							if (currentEdge->getStart().IsEqual(otherEdge->getEnd(), 1e-6) &&
-								currentEdge->getEnd().IsEqual(otherEdge->getStart(), 1e-6))
+							if (currentEdge.getStart().IsEqual(otherEdge.getEnd(), 1e-6) &&
+								currentEdge.getEnd().IsEqual(otherEdge.getStart(), 1e-6))
 							{
 								found = true;
 								break;
 							}
 							// wrong orientation
-							if (currentEdge->getStart().IsEqual(otherEdge->getStart(), 1e-6) &&
-								currentEdge->getEnd().IsEqual(otherEdge->getEnd(), 1e-6))
+							if (currentEdge.getStart().IsEqual(otherEdge.getStart(), 1e-6) &&
+								currentEdge.getEnd().IsEqual(otherEdge.getEnd(), 1e-6))
 							{
-								otherEdgeCollection->flipFace();
+								otherEdgeCollection.flipFace();
 								found = true;
 								break;
 							}
@@ -591,24 +589,24 @@ namespace CJT {
 						tempBufferList.emplace_back(otherIdx);
 					}
 					//Inner ring processing 1
-					for (std::shared_ptr<EdgeCollection> currentInnerRing : currentEdgeCollection->getInnerRings())
+					for (const EdgeCollection& currentInnerRing : currentEdgeCollection.getInnerRings())
 					{
-						for (std::shared_ptr<Edge> currentEdge : currentInnerRing->getEdges())
+						for (const Edge& currentEdge : currentInnerRing.getEdges())
 						{
-							for (std::shared_ptr<Edge> otherEdge : otherEdgeCollection->getEdges())
+							for (const Edge& otherEdge : otherEdgeCollection.getEdges())
 							{
 								// correct orientation
-								if (currentEdge->getStart().IsEqual(otherEdge->getEnd(), 1e-6) &&
-									currentEdge->getEnd().IsEqual(otherEdge->getStart(), 1e-6))
+								if (currentEdge.getStart().IsEqual(otherEdge.getEnd(), 1e-6) &&
+									currentEdge.getEnd().IsEqual(otherEdge.getStart(), 1e-6))
 								{
 									found = true;
 									break;
 								}
 								// wrong orientation
-								if (currentEdge->getStart().IsEqual(otherEdge->getStart(), 1e-6) &&
-									currentEdge->getEnd().IsEqual(otherEdge->getEnd(), 1e-6))
+								if (currentEdge.getStart().IsEqual(otherEdge.getStart(), 1e-6) &&
+									currentEdge.getEnd().IsEqual(otherEdge.getEnd(), 1e-6))
 								{
-									otherEdgeCollection->flipFace();
+									otherEdgeCollection.flipFace();
 									found = true;
 									break;
 								}
@@ -623,24 +621,24 @@ namespace CJT {
 					}
 
 					// inner ring processing 2
-					for (std::shared_ptr<Edge> currentEdge : currentEdgeCollection->getEdges())
+					for (const Edge& currentEdge : currentEdgeCollection.getEdges())
 					{
-						for (std::shared_ptr<EdgeCollection> otherInnerRing : otherEdgeCollection->getInnerRings())
+						for (const EdgeCollection& otherInnerRing : otherEdgeCollection.getInnerRings())
 						{
-							for (std::shared_ptr<Edge> otherEdge : otherInnerRing->getEdges())
+							for (const Edge& otherEdge : otherInnerRing.getEdges())
 							{
 								// correct orientation
-								if (currentEdge->getStart().IsEqual(otherEdge->getEnd(), 1e-6) &&
-									currentEdge->getEnd().IsEqual(otherEdge->getStart(), 1e-6))
+								if (currentEdge.getStart().IsEqual(otherEdge.getEnd(), 1e-6) &&
+									currentEdge.getEnd().IsEqual(otherEdge.getStart(), 1e-6))
 								{
 									found = true;
 									break;
 								}
 								// wrong orientation
-								if (currentEdge->getStart().IsEqual(otherEdge->getStart(), 1e-6) &&
-									currentEdge->getEnd().IsEqual(otherEdge->getEnd(), 1e-6))
+								if (currentEdge.getStart().IsEqual(otherEdge.getStart(), 1e-6) &&
+									currentEdge.getEnd().IsEqual(otherEdge.getEnd(), 1e-6))
 								{
-									otherEdgeCollection->flipFace();
+									otherEdgeCollection.flipFace();
 									found = true;
 									break;
 								}
@@ -832,7 +830,7 @@ namespace CJT {
 		// mapping of the verts and get unique verts 
 		std::unordered_map<const gp_Pnt, int, gp_Pnt_Hash, gp_Pnt_Equal> pointToIndex;
 
-		std::vector<std::shared_ptr<EdgeCollection>> edgeCollectionList;
+		std::vector<EdgeCollection> edgeCollectionList;
 		meshingMutex_.lock();
 		BRepMesh_IncrementalMesh(shape, 0.001);
 		meshingMutex_.unlock();
@@ -842,17 +840,17 @@ namespace CJT {
 			TopoDS_Face currentFace = TopoDS::Face(faceExpl.Current());
 			TopoDS_Wire outerWire = BRepTools::OuterWire(currentFace);
 
-			std::shared_ptr<EdgeCollection> edgeCollection = std::make_shared<EdgeCollection>(EdgeCollection());
-			edgeCollection->setOriginalFace(currentFace);
-			edgeCollection->addWire(outerWire);
+			EdgeCollection edgeCollection;
+			edgeCollection.setOriginalFace(currentFace);
+			edgeCollection.addWire(outerWire);
 			
 			for (TopExp_Explorer wireExpl(currentFace, TopAbs_WIRE); wireExpl.More(); wireExpl.Next())
 			{
 				TopoDS_Wire currentWire = TopoDS::Wire(wireExpl.Current());
 				if (currentWire.IsEqual(outerWire)) { continue; }
-				edgeCollection->addWire(currentWire, true);
+				edgeCollection.addWire(currentWire, true);
 			}
-			for (const gp_Pnt& p : edgeCollection->getPoints())
+			for (const gp_Pnt& p : edgeCollection.getPoints())
 			{
 				pointToIndex.emplace(p, -1);
 			}
@@ -878,7 +876,7 @@ namespace CJT {
 		for (size_t i = 0; i < edgeCollectionList.size(); i++)
 		{
 			json ShapeCollection;
-			EdgeCollection currentCollection = *edgeCollectionList[i];
+			EdgeCollection currentCollection = edgeCollectionList[i];
 
 			// get outer ring
 			std::vector<gp_Pnt> startPointCollection = currentCollection.getStartPoints();
@@ -895,12 +893,12 @@ namespace CJT {
 			ShapeCollection.emplace_back(idxList);
 
 			// get inner rings
-			std::vector<std::shared_ptr<EdgeCollection>> innerRingsCollection = currentCollection.getInnerRings();
+			std::vector<EdgeCollection> innerRingsCollection = currentCollection.getInnerRings();
 
 			for (size_t j = 0; j < innerRingsCollection.size(); j++)
 			{
-				std::shared_ptr<EdgeCollection> currentInnerCollection = innerRingsCollection[j];
-				std::vector<gp_Pnt> innerStartPointCollection = currentInnerCollection->getStartPoints();
+				EdgeCollection currentInnerCollection = innerRingsCollection[j];
+				std::vector<gp_Pnt> innerStartPointCollection = currentInnerCollection.getStartPoints();
 				std::vector<int> innerIdxList;
 
 				for (const gp_Pnt& currentPoint : innerStartPointCollection)
