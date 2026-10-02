@@ -803,6 +803,8 @@ namespace CJT {
 
 	public:
 
+		CityCollection();
+
 		CityCollection(double precision);
 
 		/// @brief read a cityJSON file

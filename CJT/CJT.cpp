@@ -1411,6 +1411,15 @@ namespace CJT
 		return newAppearanceObject;
 	}
 	
+	CityCollection::CityCollection()
+	{
+		double precision = 1e-6;
+		precision_ = precision;
+		CJTVector::setPrecision(precision);
+		CJTPoint::setPrecision(precision);
+		return;
+	}
+
 	CityCollection::CityCollection(double precision)
 	{
 		precision_ = precision;
