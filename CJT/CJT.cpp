@@ -1528,7 +1528,7 @@ namespace CJT
 			std::cout << "Writing data to: " << filePath << std::endl;
 		}
 
-		if (*version_ != "1.1" && *version_ != "1.0") { std::cout << "only cityJSON 1.0 and 1.1 supported" << std::endl; }
+		if (*version_ != "2.0" && *version_ != "1.1" && *version_ != "1.0") { std::cout << "only cityJSON 1.0, 1.1 and 2.0 supported" << std::endl; }
 
 		json newFile;
 		// metdata collection
@@ -1544,7 +1544,15 @@ namespace CJT
 
 		if (metaData_->checkInfo())
 		{
-			newFile.emplace("metadata", metaData_->getData());
+			json metaDataJson = metaData_->getData();
+			// cityJSON 2.0 stores the address of the point of contact as an object
+			if (*version_ == "2.0" && metaDataJson.contains("pointOfContact") && metaDataJson["pointOfContact"].contains("address"))
+			{
+				json address;
+				address.emplace("address", metaDataJson["pointOfContact"]["address"]);
+				metaDataJson["pointOfContact"]["address"] = address;
+			}
+			newFile.emplace("metadata", metaDataJson);
 		}
 
 		// transformation data collection
