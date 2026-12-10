@@ -815,6 +815,11 @@ namespace CJT {
 
 	GeoObject Kernel::convertToJSON(const TopoDS_Shape& shape, std::string lod, bool trustedSolid, bool isHorizonal)
 	{
+		if (shape.IsNull())
+		{
+			throw std::runtime_error("Input shape is null");
+		}
+
 		std::string geomType = "";
 
 		if (trustedSolid) { geomType = "Solid"; }
@@ -858,7 +863,7 @@ namespace CJT {
 		}
 		if (edgeCollectionList.empty())
 		{
-			throw std::exception("Edgelist can not be made");
+			throw std::runtime_error("Edgelist can not be made");
 		}
 
 		correctFaceDirection(edgeCollectionList, isHorizonal);

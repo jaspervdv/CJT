@@ -859,7 +859,11 @@ namespace CJT {
 		/// @brief removes unreferenced vertices in collection, only use this completely before or completely after geometry altering
 		void cullUnreferencedVerices();
 		/// @brief removes verts that are repeating in a ring
+		void cullRepeatingVertices(GeoObject* geoObject);
+		/// @brief removes verts that are repeating in a ring
 		void cullRepeatingVertices();
+		/// @brief removes verts that are repeating in a ring from the objects in meme from start until end indx
+		void cullRepeatingVertices(CJT::CityObject& cityObject);
 		/// @brief cleans rind and vertex list in the collection if rings (partially) collapsed into no area
 		void cullCollapesedRings();
 		/// @brief cleans the vertex list in collection, only use this completely before or completely after geometry altering

@@ -1,5 +1,8 @@
 #include "inc/CJT.h"
 #include <list>
+#include <thread>
+#include <vector>
+#include <mutex>
 
 namespace CJT
 {
@@ -2019,9 +2022,48 @@ namespace CJT
 
 	void CityCollection::cullRepeatingVertices()
 	{
+		int maxPoolSize = 1000;
+		std::vector<GeoObject*> processPool;
+		processPool.reserve(maxPoolSize);
+		std::mutex poolMutex;
+
+		std::vector<std::thread> threadPool;
+		threadPool.reserve(10);
+
+		std::atomic<bool> terminateProcess = false;
+
+		for (size_t i = 0; i < 10; i++)
+		{
+			threadPool.emplace_back([&]()
+				{
+					while (true)
+					{
+						GeoObject* currentGeoObject = nullptr;
+						while (true)
+						{
+							poolMutex.lock();
+							if (processPool.empty())
+							{
+								poolMutex.unlock();
+								if (terminateProcess) { return; }
+								std::this_thread::sleep_for(std::chrono::milliseconds(100));
+								continue;
+							}
+							currentGeoObject = processPool.front();
+							processPool.erase(processPool.begin());
+							poolMutex.unlock();
+							break;
+						}
+						cullRepeatingVertices(currentGeoObject);						
+					}
+				}
+			);
+		}
+
+
 		for (auto obb = cityObjects_.begin(); obb != cityObjects_.end(); ++obb)
 		{
-			CityObject currentCityObject = obb->second;
+			CityObject& currentCityObject = obb->second;
 
 			if (!currentCityObject.hasGeo()) { continue; }
 
@@ -2029,39 +2071,62 @@ namespace CJT
 
 			for (size_t i = 0; i < curentGeoObjects.size(); i++)
 			{
-				GeoObject* currentGeoObject = curentGeoObjects[i];
-				json boundaries = currentGeoObject->getBoundaries();
-				std::string geoType = currentGeoObject->getType();
-
-				std::vector<int> eleminatedFace;
-				cullRepeatingVerts(&boundaries, eleminatedFace);
-
-				if (!eleminatedFace.empty())
+				while (true)
 				{
-					std::vector<int> surfaceTypeValues;
-					if (currentGeoObject->getSurfaceTypeValues().is_null()) { continue; }
-
-					if (currentGeoObject->getType() == "Solid")
+					poolMutex.lock();
+					if (processPool.size() > maxPoolSize)
 					{
-						surfaceTypeValues = currentGeoObject->getSurfaceTypeValues()[0].get<std::vector<int>>();
+						poolMutex.unlock();
+						std::this_thread::sleep_for(std::chrono::seconds(1));
+						continue;
 					}
-					else
-					{
-						surfaceTypeValues = currentGeoObject->getSurfaceTypeValues().get<std::vector<int>>();
-					}
-					if (surfaceTypeValues.empty()) { continue; }
- 					
-					for (int elemFaceInd : eleminatedFace)
-					{
-						surfaceTypeValues.erase(surfaceTypeValues.begin() + elemFaceInd);
-					}
-					currentGeoObject->setSurfaceTypeValues(surfaceTypeValues);
+					processPool.emplace_back(curentGeoObjects[i]);
+					poolMutex.unlock();
+					break;
 				}
-
-				currentGeoObject->setBoundaries(boundaries);
-				cityObjects_[obb->first] = currentCityObject;
 			}
 		}
+		terminateProcess = true;
+
+		for (auto& thread : threadPool) {
+			if (thread.joinable()) {
+				thread.join();
+			}
+		}
+		return;
+	}
+
+	void CityCollection::cullRepeatingVertices(GeoObject* geoObject)
+	{
+		json boundaries = geoObject->getBoundaries();
+		std::string geoType = geoObject->getType();
+
+		std::vector<int> eleminatedFace;
+		cullRepeatingVerts(&boundaries, eleminatedFace);
+
+		if (!eleminatedFace.empty())
+		{
+			std::vector<int> surfaceTypeValues;
+			if (geoObject->getSurfaceTypeValues().is_null()) { return; }
+
+			if (geoObject->getType() == "Solid")
+			{
+				surfaceTypeValues = geoObject->getSurfaceTypeValues()[0].get<std::vector<int>>();
+			}
+			else
+			{
+				surfaceTypeValues = geoObject->getSurfaceTypeValues().get<std::vector<int>>();
+			}
+			if (surfaceTypeValues.empty()) { return; }
+
+			for (int elemFaceInd : eleminatedFace)
+			{
+				surfaceTypeValues.erase(surfaceTypeValues.begin() + elemFaceInd);
+			}
+			geoObject->setSurfaceTypeValues(surfaceTypeValues);
+		}
+		geoObject->setBoundaries(boundaries);
+		return;
 	}
 
 	void CityCollection::cullCollapesedRings()
