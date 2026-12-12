@@ -1,4 +1,5 @@
 #include "inc/CJT.h"
+#include <atomic>
 #include <list>
 #include <thread>
 #include <vector>
@@ -1828,9 +1829,10 @@ namespace CJT
 
 	const std::vector<MaterialObject>& CityCollection::getMaterialList() const
 	{
+		static const std::vector<MaterialObject> empty;
 		if (!appearance_.has_value())
 		{
-			return {};
+			return empty;
 		}
 		return appearance_->getMaterialList();
 	}
@@ -1859,9 +1861,10 @@ namespace CJT
 
 	const std::vector<TextureObject>& CityCollection::getTextureList() const
 	{
+		static const std::vector<TextureObject> empty;
 		if (!appearance_.has_value())
 		{
-			return {};
+			return empty;
 		}
 		return appearance_->getTexureList(); 
 	}
